@@ -101,8 +101,10 @@ public class HtmlSyntax {
     public static final String HTML_STYLE_TAG_ENTRY_OPENING = "\t%s {\n";
     /** Style tag entry closing*/
     public static final String HTML_STYLE_TAG_ENTRY_CLOSING = "\t}\n";
+    /** Default line height property */
+    public static final String HTML_DEFAULT_LINE_HEIGHT_PROPERTY = "line-height: 1.0; ";
     /** Line height property */
-    public static final String HTML_LINE_HEIGHT_PROPERTY = "line-height: 1.0; ";
+    public static final String HTML_LINE_HEIGHT_PROPERTY = "line-height: %.3fpx; ";
     /** Height property */
     public static final String HTML_HEIGHT_PROPERTY = "height: %.3fpx; ";
     /** Width property */

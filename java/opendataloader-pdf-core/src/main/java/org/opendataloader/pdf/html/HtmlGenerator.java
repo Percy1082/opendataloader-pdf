@@ -148,7 +148,6 @@ public class HtmlGenerator implements Closeable {
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_OPENING, "ul, p, h1, h2, h3, h4, h5, h6, table, figcaption, img, li, figure"));
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_POSITION_ABSOLUTE_PROPERTY));
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_ZERO_MARGIN_PROPERTY));
-        htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY));
         htmlWriter.write(HtmlSyntax.HTML_STYLE_TAG_ENTRY_CLOSING);
 
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_OPENING, "ul"));
@@ -351,8 +350,13 @@ public class HtmlGenerator implements Closeable {
                 String.format(HtmlSyntax.HTML_TOP_PROPERTY, convertPtToPx(nestedListHeight)) : "";
             String itemStyleAttribute = itemStyle.isEmpty() ? "" : String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, itemStyle.trim());
             htmlWriter.write(String.format(HtmlSyntax.HTML_LIST_ITEM_TAG, itemStyleAttribute));
-            String pStyle = String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, convertPtToPx(item.getWidth())));
-            htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG, pStyle));
+            String pStyle = String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(item.getWidth())));
+            List<TextLine> lines = item.getLines();
+            if (lines.size() > 1) {
+                pStyle += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(calculateLineHeight(lines, item.getHeight())));
+            }
+            String pStyleAttribute = String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, pStyle);
+            htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG, pStyleAttribute));
             String value = GeneratorUtils.getTextFromLines(item.getLines(), OutputType.HTML);
             htmlWriter.write(value);
             htmlWriter.write(HtmlSyntax.HTML_PARAGRAPH_CLOSE_TAG);
@@ -360,13 +364,10 @@ public class HtmlGenerator implements Closeable {
             for (IObject object : contents) {
                 write(object);
             }
-            if (!contents.isEmpty()) {
-                nestedListHeight += nestedObjects.peek().getTopY() - contents.get(contents.size() - 1).getBottomY() + 5;
-            } else {
-                if (i < list.getListItems().size() - 1) {
-                    nestedListHeight += item.getTopY() - list.getListItems().get(i + 1).getTopY();
-                }
+            if (i < list.getListItems().size() - 1) {
+                nestedListHeight += item.getTopY() - list.getListItems().get(i + 1).getTopY();
             }
+
             htmlWriter.write(HtmlSyntax.HTML_LIST_ITEM_CLOSE_TAG);
             htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
             nestedObjects.pop();
@@ -592,7 +593,12 @@ public class HtmlGenerator implements Closeable {
     }
 
     public String getTextNodeStyle(SemanticTextNode node) {
-        return getPositionProperty(node) + getTextAlignmentProperty(node) + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(node.getWidth())));
+        List<TextLine> lines = node.getColumns().get(0).getBlocks().get(0).getLines();
+        String style = getPositionProperty(node) + getTextAlignmentProperty(node) + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(node.getWidth())));
+        if (lines.size() > 1) {
+            style += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(calculateLineHeight(lines, node.getHeight())));
+        }
+        return style;
     }
 
     public String getObjectStyle(BaseObject object) {
@@ -641,6 +647,10 @@ public class HtmlGenerator implements Closeable {
             return "";
         }
         return String.format(HtmlSyntax.HTML_TEXT_ALIGNMENT_PROPERTY, textAlignment.name().toLowerCase());
+    }
+
+    public static double calculateLineHeight(List<TextLine> lines, double height) {
+        return height / lines.size();
     }
 
     @Override
