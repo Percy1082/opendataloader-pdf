@@ -24,11 +24,11 @@ public class HtmlSyntax {
     /** Line break character for HTML output. */
     public static final String HTML_LINE_BREAK = "\n";
     /** Opening table tag with border. */
-    public static final String HTML_TABLE_TAG = "<table border=\"1\"%s>";
+    public static final String HTML_TABLE_TAG = "<table border=\"%d\"%s>";
     /** Closing table tag. */
     public static final String HTML_TABLE_CLOSE_TAG = "</table>";
     /** Opening table row tag. */
-    public static final String HTML_TABLE_ROW_TAG = "<tr%s>";
+    public static final String HTML_TABLE_ROW_TAG = "<tr>";
     /** Closing table row tag. */
     public static final String HTML_TABLE_ROW_CLOSE_TAG = "</tr>";
     /** Opening table cell tag. */
@@ -121,4 +121,10 @@ public class HtmlSyntax {
     public static final String HTML_PADDING_ZERO_PROPERTY = "padding: 0; ";
     /** Width 100% property */
     public static final String HTML_WIDTH_100_PROPERTY = "width: 100%; ";
+    /** Font family property */
+    public static final String HTML_FONT_FAMILY_PROPERTY = "font-family: %s; ";
+    /** Default font weight property */
+    public static final String HTML_DEFAULT_FONT_WEIGHT_PROPERTY = "font-weight: 400; ";
+    /** White space nowrap property */
+    public static final String HTML_WHITE_SPACE_PROPERTY = "white-space: nowrap; ";
 }
