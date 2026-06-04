@@ -153,6 +153,7 @@ public class HtmlGenerator implements Closeable {
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_ZERO_MARGIN_PROPERTY));
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_DEFAULT_FONT_WEIGHT_PROPERTY));
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_WHITE_SPACE_PROPERTY));
+        htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_DEFAULT_LINE_HEIGHT_PROPERTY));
         htmlWriter.write(HtmlSyntax.HTML_STYLE_TAG_ENTRY_CLOSING);
 
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_OPENING, "ul"));
@@ -350,25 +351,15 @@ public class HtmlGenerator implements Closeable {
      * @throws IOException if unable to write to the output
      */
     protected void writeList(PDFList list) throws IOException {
-        String styleAttribute = String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, getPositionProperty(list).trim());
-        htmlWriter.write(String.format(HtmlSyntax.HTML_UNORDERED_LIST_TAG, styleAttribute));
+        htmlWriter.write(String.format(HtmlSyntax.HTML_UNORDERED_LIST_TAG, getListStyle(list)));
         htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
         nestedObjects.add(list);
         double nestedListHeight = 0.0;
         for (int i = 0; i < list.getListItems().size(); i++) {
             ListItem item = list.getListItems().get(i);
             nestedObjects.add(item);
-            String itemStyle = nestedListHeight != 0.0 ?
-                String.format(HtmlSyntax.HTML_TOP_PROPERTY, convertPtToPx(nestedListHeight)) : "";
-            String itemStyleAttribute = itemStyle.isEmpty() ? "" : String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, itemStyle.trim());
-            htmlWriter.write(String.format(HtmlSyntax.HTML_LIST_ITEM_TAG, itemStyleAttribute));
-            String pStyle = String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(item.getWidth())));
-            List<TextLine> lines = item.getLines();
-            if (lines.size() > 1) {
-                pStyle += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(calculateLineHeight(lines, item.getHeight())));
-            }
-            String pStyleAttribute = String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, pStyle);
-            htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG, pStyleAttribute));
+            htmlWriter.write(String.format(HtmlSyntax.HTML_LIST_ITEM_TAG, getListItemStyle(nestedListHeight)));
+            htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG, getListParagraphStyle(item.getLines(), item.getWidth(), item.getHeight())));
             String value = GeneratorUtils.getTextFromLines(item.getLines(), OutputType.HTML);
             htmlWriter.write(value);
             htmlWriter.write(HtmlSyntax.HTML_PARAGRAPH_CLOSE_TAG);
@@ -390,30 +381,40 @@ public class HtmlGenerator implements Closeable {
     }
 
     protected void writeTOC(SemanticTOC toc) throws IOException {
-        htmlWriter.write(HtmlSyntax.HTML_UNORDERED_LIST_TAG);
+        htmlWriter.write(String.format(HtmlSyntax.HTML_UNORDERED_LIST_TAG, getListStyle(toc)));
         htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
-        for (IObject item : toc.getTOCItems()) {
+        nestedObjects.add(toc);
+        double nestedListHeight = 0.0;
+        for (int i = 0; i < toc.getTOCItems().size(); i++) {
+            IObject item =  toc.getTOCItems().get(i);
+            nestedObjects.add(item);
+
             if (item instanceof SemanticTOC) {
-                htmlWriter.write(HtmlSyntax.HTML_LIST_ITEM_TAG);
+                htmlWriter.write(String.format(HtmlSyntax.HTML_LIST_ITEM_TAG, getListItemStyle(nestedListHeight)));
                 htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
                 writeTOC((SemanticTOC) item);
                 htmlWriter.write(HtmlSyntax.HTML_LIST_ITEM_CLOSE_TAG);
             } else if (item instanceof SemanticTOCI) {
                 SemanticTOCI tocItem = (SemanticTOCI) item;
-                htmlWriter.write(HtmlSyntax.HTML_LIST_ITEM_TAG);
-                htmlWriter.write(HtmlSyntax.HTML_PARAGRAPH_TAG);
+                htmlWriter.write(String.format(HtmlSyntax.HTML_LIST_ITEM_TAG, getListItemStyle(nestedListHeight)));
+                htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG, getListParagraphStyle(((SemanticTOCI) item).getLines(), item.getWidth(), item.getHeight())));
                 String value = GeneratorUtils.getTextFromLines(tocItem.getLines(), OutputType.HTML);
                 htmlWriter.write(value);
                 htmlWriter.write(HtmlSyntax.HTML_PARAGRAPH_CLOSE_TAG);
                 for (IObject object : tocItem.getContents()) {
                     write(object);
                 }
+                if (i < toc.getTOCItems().size() - 1) {
+                    nestedListHeight += item.getTopY() - toc.getTOCItems().get(i + 1).getTopY();
+                }
                 htmlWriter.write(HtmlSyntax.HTML_LIST_ITEM_CLOSE_TAG);
             }
             htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
+            nestedObjects.pop();
         }
         htmlWriter.write(HtmlSyntax.HTML_UNORDERED_LIST_CLOSE_TAG);
         htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
+        nestedObjects.pop();
     }
 
     /**
@@ -608,13 +609,37 @@ public class HtmlGenerator implements Closeable {
         List<TextLine> lines = node.getColumns().get(0).getBlocks().get(0).getLines();
         String style = getPositionProperty(node) + getTextAlignmentProperty(node) + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(node.getWidth())));
         if (lines.size() > 1) {
-            style += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(calculateLineHeight(lines, node.getHeight())));
+            double lineHeight = calculateLineHeight(lines, node.getHeight());
+            if (lineHeight != 0.0) {
+                style += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(lineHeight));
+            }
         }
         return style;
     }
 
+    protected String getListItemStyle(double nestedListHeight) {
+        String itemStyle = nestedListHeight != 0.0 ?
+            String.format(HtmlSyntax.HTML_TOP_PROPERTY, convertPtToPx(nestedListHeight)) : "";
+        return itemStyle.isEmpty() ? "" : String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, itemStyle.trim());
+    }
+
+    protected static String getListParagraphStyle(List<TextLine> lines, double width, double height) {
+        String pStyle = String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(width)));
+        if (lines.size() > 1) {
+            double lineHeight = calculateLineHeight(lines, height);
+            if (lineHeight != 0.0) {
+                pStyle += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(lineHeight));
+            }
+        }
+        return String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, pStyle.trim());
+    }
+
     protected String getObjectStyle(BaseObject object) {
         return getPositionProperty(object) + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(object.getWidth())));
+    }
+
+    protected String getListStyle(BaseObject list) {
+        return String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, getPositionProperty(list).trim());
     }
 
     protected static String getTextStyle(TextChunk chunk) {
