@@ -32,6 +32,7 @@ import org.verapdf.wcag.algorithms.entities.tables.tableBorders.TableBorder;
 import org.verapdf.wcag.algorithms.entities.tables.tableBorders.TableBorderCell;
 import org.verapdf.wcag.algorithms.entities.tables.tableBorders.TableBorderRow;
 import org.verapdf.wcag.algorithms.semanticalgorithms.utils.StreamInfo;
+import org.opendataloader.pdf.utils.FileUtils;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -111,7 +112,7 @@ public class AutoTaggingProcessor {
         }
         tagDocument(document, contents, null);
         String outputFileName = outputFolder + File.separator +
-            inputPDF.getName().substring(0, inputPDF.getName().length() - 4) + "_tagged.pdf";
+                FileUtils.getBaseName(inputPDF.getName()) + "_tagged.pdf";
         document.saveAs(outputFileName);
         LOGGER.log(Level.INFO, "Created {0}", outputFileName);
     }
