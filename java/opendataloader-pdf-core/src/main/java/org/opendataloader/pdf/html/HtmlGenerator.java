@@ -21,7 +21,6 @@ import org.opendataloader.pdf.entities.SemanticFormula;
 import org.opendataloader.pdf.entities.EnrichedImageChunk;
 import org.opendataloader.pdf.entities.SemanticPicture;
 import org.opendataloader.pdf.markdown.MarkdownSyntax;
-import org.opendataloader.pdf.processors.DocumentProcessor;
 import org.opendataloader.pdf.utils.Base64ImageUtils;
 import org.opendataloader.pdf.utils.GeneratorUtils;
 import org.opendataloader.pdf.utils.ImagesUtils;
@@ -68,7 +67,6 @@ public class HtmlGenerator implements Closeable {
     protected int tableNesting = 0;
     /** String to insert between pages in HTML output. */
     protected String htmlPageSeparator = "";
-    protected OutputType outputType;
     /**
      * Page numbers (1-based) selected by --pages; an empty set means all pages.
      * Sourced from the raw {@link Config#getPageNumbers()} list (not the
@@ -108,7 +106,10 @@ public class HtmlGenerator implements Closeable {
         this.embedImages = config.isEmbedImages();
         this.imageFormat = config.getImageFormat();
         this.includeHeaderFooter = config.isIncludeHeaderFooter();
-        this.outputType = OutputType.HTML;
+    }
+
+    protected OutputType getOutputType() {
+        return OutputType.HTML;
     }
 
     /**
@@ -235,8 +236,10 @@ public class HtmlGenerator implements Closeable {
      */
     protected void writeImage(ImageChunk image) {
         try {
-            String absolutePath = String.format(MarkdownSyntax.IMAGE_FILE_NAME_FORMAT, StaticLayoutContainers.getImagesDirectory(), File.separator, image.getIndex(), imageFormat);
-            String relativePath = String.format(MarkdownSyntax.IMAGE_FILE_NAME_FORMAT, StaticLayoutContainers.getImagesDirectoryName(), "/", image.getIndex(), imageFormat);
+            String absolutePath = String.format(MarkdownSyntax.IMAGE_FILE_NAME_FORMAT,
+                StaticLayoutContainers.getImagesDirectory(), File.separator, image.getIndex(), imageFormat);
+            String relativePath = String.format(MarkdownSyntax.IMAGE_FILE_NAME_FORMAT,
+                StaticLayoutContainers.getImagesDirectoryName(), "/", image.getIndex(), imageFormat);
 
             if (ImagesUtils.isImageFileExists(absolutePath)) {
                 String imageSource;
@@ -257,7 +260,8 @@ public class HtmlGenerator implements Closeable {
                     String altText = (image instanceof EnrichedImageChunk && ((EnrichedImageChunk) image).hasDescription())
                             ? ((EnrichedImageChunk) image).sanitizeDescription()
                             : EMPTY_STRING;
-                    String imageString = String.format("<img src=\"%s\" alt=\"%s\"%s>", escapedSource, escapeHtmlAttribute(altText), getImageStyleAttribute(image));
+                    String imageString = String.format("<img src=\"%s\" alt=\"%s\"%s>",
+                        escapedSource, escapeHtmlAttribute(altText), getImageStyleAttribute(image));
                     htmlWriter.write(imageString);
                     htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
                 }
@@ -274,8 +278,10 @@ public class HtmlGenerator implements Closeable {
      */
     protected void writePicture(SemanticPicture picture) {
         try {
-            String absolutePath = String.format(MarkdownSyntax.IMAGE_FILE_NAME_FORMAT, StaticLayoutContainers.getImagesDirectory(), File.separator, picture.getPictureIndex(), imageFormat);
-            String relativePath = String.format(MarkdownSyntax.IMAGE_FILE_NAME_FORMAT, StaticLayoutContainers.getImagesDirectoryName(), "/", picture.getPictureIndex(), imageFormat);
+            String absolutePath = String.format(MarkdownSyntax.IMAGE_FILE_NAME_FORMAT,
+                StaticLayoutContainers.getImagesDirectory(), File.separator, picture.getPictureIndex(), imageFormat);
+            String relativePath = String.format(MarkdownSyntax.IMAGE_FILE_NAME_FORMAT,
+                StaticLayoutContainers.getImagesDirectoryName(), "/", picture.getPictureIndex(), imageFormat);
 
             if (ImagesUtils.isImageFileExists(absolutePath)) {
                 String imageSource;
@@ -322,8 +328,9 @@ public class HtmlGenerator implements Closeable {
             ListItem item = list.getListItems().get(i);
             addToNestedObjects(item);
             htmlWriter.write(String.format(HtmlSyntax.HTML_LIST_ITEM_TAG, getListItemStyleAttribute(nestedItemsHeight)));
-            htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG, getListParagraphStyleAttribute(item.getLines(), item.getWidth(), item.getHeight())));
-            String value = GeneratorUtils.getTextFromLines(item.getLines(), outputType);
+            htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG, getListParagraphStyleAttribute(item.getLinesNumber(),
+                item.getWidth(), item.getHeight())));
+            String value = GeneratorUtils.getTextFromLines(item.getLines(), getOutputType());
             htmlWriter.write(value);
             htmlWriter.write(HtmlSyntax.HTML_PARAGRAPH_CLOSE_TAG);
             List<IObject> contents = item.getContents();
@@ -360,8 +367,9 @@ public class HtmlGenerator implements Closeable {
             } else if (item instanceof SemanticTOCI) {
                 SemanticTOCI tocItem = (SemanticTOCI) item;
                 htmlWriter.write(String.format(HtmlSyntax.HTML_LIST_ITEM_TAG, getListItemStyleAttribute(nestedItemsHeight)));
-                htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG, getListParagraphStyleAttribute(((SemanticTOCI) item).getLines(), item.getWidth(), item.getHeight())));
-                String value = GeneratorUtils.getTextFromLines(tocItem.getLines(), outputType);
+                htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG,
+                    getListParagraphStyleAttribute(((SemanticTOCI) item).getLinesNumber(), item.getWidth(), item.getHeight())));
+                String value = GeneratorUtils.getTextFromLines(tocItem.getLines(), getOutputType());
                 htmlWriter.write(value);
                 htmlWriter.write(HtmlSyntax.HTML_PARAGRAPH_CLOSE_TAG);
                 for (IObject object : tocItem.getContents()) {
@@ -388,7 +396,7 @@ public class HtmlGenerator implements Closeable {
      */
     protected void writeSemanticTextNode(SemanticTextNode textNode) throws IOException {
         htmlWriter.write(String.format(HtmlSyntax.HTML_FIGURE_CAPTION_TAG, getTextNodeStyleAttribute(textNode)));
-        htmlWriter.write(GeneratorUtils.getTextFromTextNode(textNode, outputType));
+        htmlWriter.write(GeneratorUtils.getTextFromTextNode(textNode, getOutputType()));
         htmlWriter.write(HtmlSyntax.HTML_FIGURE_CAPTION_CLOSE_TAG);
         htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
     }
@@ -450,7 +458,7 @@ public class HtmlGenerator implements Closeable {
         if (paragraphIndent > 0) {
             htmlWriter.write(HtmlSyntax.HTML_INDENT);
         }
-        String paragraphValue = GeneratorUtils.getTextFromTextNode(paragraph, outputType);
+        String paragraphValue = GeneratorUtils.getTextFromTextNode(paragraph, getOutputType());
 
         if (isInsideTable() && StaticContainers.isKeepLineBreaks()) {
             paragraphValue = paragraphValue.replace(HtmlSyntax.HTML_LINE_BREAK, HtmlSyntax.HTML_LINE_BREAK_TAG);
@@ -471,7 +479,7 @@ public class HtmlGenerator implements Closeable {
         isHeading = true;
         int headingLevel = Math.min(6, Math.max(1, heading.getHeadingLevel()));
         htmlWriter.write("<h" + headingLevel + getTextNodeStyleAttribute(heading) + ">");
-        htmlWriter.write(GeneratorUtils.getTextFromTextNode(heading, outputType));
+        htmlWriter.write(GeneratorUtils.getTextFromTextNode(heading, getOutputType()));
         htmlWriter.write("</h" + headingLevel + ">");
         htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
         isHeading = false;
@@ -571,7 +579,7 @@ public class HtmlGenerator implements Closeable {
         return EMPTY_STRING;
     }
 
-    protected String getListParagraphStyleAttribute(List<TextLine> lines, double width, double height) {
+    protected String getListParagraphStyleAttribute(int lines, double width, double height) {
         return EMPTY_STRING;
     }
 
@@ -598,11 +606,6 @@ public class HtmlGenerator implements Closeable {
     protected double calculateNestedItemsHeight(IObject item, IObject nextItem, double nestedListHeightx) {
         return 0.0;
     }
-
-    protected static double convertPtToPx(double sizeInPt) {
-        return sizeInPt * 4.0 / 3.0;
-    }
-
     protected String getPositionProperty(BaseObject object) {
         return EMPTY_STRING;
     }

@@ -26,9 +26,16 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
     protected Stack<IObject> nestedObjects = new Stack<>();
     protected double pagesHeight = 0.0;
 
+    protected static final double DEFAULT_FONT_SIZE = 16.0;
+    protected static final int DEFAULT_FONT_WEIGHT = 400;
+
     protected FormattedHtmlGenerator(File inputPdf, Config config) throws IOException {
         super(inputPdf, config);
-        this.outputType = OutputType.FORMATTED_HTML;
+    }
+
+    @Override
+    protected OutputType getOutputType() {
+        return OutputType.FORMATTED_HTML;
     }
 
     @Override
@@ -39,7 +46,8 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
     @Override
     protected void writeStyleTag() throws IOException {
         htmlWriter.write("<style>\n");
-        htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_OPENING, "ul, p, h1, h2, h3, h4, h5, h6, table, figcaption, img, li, figure"));
+        htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_OPENING,
+            "ul, p, h1, h2, h3, h4, h5, h6, table, figcaption, img, li, figure"));
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_POSITION_ABSOLUTE_PROPERTY));
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_ZERO_MARGIN_PROPERTY));
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_DEFAULT_FONT_WEIGHT_PROPERTY));
@@ -88,10 +96,10 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
 
     @Override
     protected String getTextNodeStyleAttribute(SemanticTextNode node) {
-        List<TextLine> lines = node.getColumns().get(0).getBlocks().get(0).getLines();
-        String style = getPositionProperty(node) + getTextAlignmentProperty(node) + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(node.getWidth())));
-        if (lines.size() > 1) {
-            double lineHeight = calculateLineHeight(lines, node.getHeight());
+        String style = getPositionProperty(node) + getTextAlignmentProperty(node)
+            + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(node.getWidth())));
+        if (node.getLinesNumber() > 1) {
+            double lineHeight = calculateLineHeight(node.getLinesNumber(), node.getHeight());
             if (lineHeight != 0.0) {
                 style += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(lineHeight));
             }
@@ -107,9 +115,9 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
     }
 
     @Override
-    protected String getListParagraphStyleAttribute(List<TextLine> lines, double width, double height) {
+    protected String getListParagraphStyleAttribute(int lines, double width, double height) {
         String pStyle = String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(width)));
-        if (lines.size() > 1) {
+        if (lines > 1) {
             double lineHeight = calculateLineHeight(lines, height);
             if (lineHeight != 0.0) {
                 pStyle += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(lineHeight));
@@ -120,20 +128,21 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
 
     @Override
     protected String getTableStyleAttribute(TableBorder table) {
-        String style = getObjectStyle(table) + String.format(HtmlSyntax.HTML_HEIGHT_PROPERTY, convertPtToPx(table.getHeight()));
+        String style = getObjectStyle(table) + String.format(HtmlSyntax.HTML_HEIGHT_PROPERTY,
+            convertPtToPx(table.getHeight()));
         return String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, style.trim());
     }
 
     @Override
     protected String getCellStyleAttribute(TableBorderCell cell) {
-        String style = String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, convertPtToPx(cell.getWidth())) + String.format(HtmlSyntax.HTML_HEIGHT_PROPERTY, convertPtToPx(cell.getHeight()) - TABLE_BORDER);
+        String style = String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, convertPtToPx(cell.getWidth()))
+            + String.format(HtmlSyntax.HTML_HEIGHT_PROPERTY, convertPtToPx(cell.getHeight()) - TABLE_BORDER);
         return String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, style.trim());
     }
 
     @Override
     protected double calculateNestedItemsHeight(IObject item, IObject nextItem, double nestedListHeight) {
-        nestedListHeight += item.getTopY() - nextItem.getTopY();
-        return nestedListHeight;
+        return nestedListHeight + item.getTopY() - nextItem.getTopY();
     }
 
     protected static String getTextStyle(TextChunk chunk) {
@@ -145,7 +154,7 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
             style.append(HtmlSyntax.HTML_ITALIC_STYLE_PROPERTY);
         }
         double fontSizeInPx = convertPtToPx(chunk.getFontSize());
-        if (!NodeUtils.areCloseNumbers(fontSizeInPx, 16.0) || isHeading) {
+        if (!NodeUtils.areCloseNumbers(fontSizeInPx, DEFAULT_FONT_SIZE) || isHeading) {
             style.append(String.format(HtmlSyntax.HTML_FONT_SIZE_PROPERTY, fontSizeInPx));
         }
         Color color = chunk.getTextColor();
@@ -154,7 +163,7 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
                 color.getRed(), color.getGreen(), color.getBlue()));
         }
         int fontWeight = chunk.getRoundedFontWeight();
-        if (fontWeight != 400) {
+        if (fontWeight != DEFAULT_FONT_WEIGHT) {
             style.append(String.format(HtmlSyntax.HTML_FONT_WEIGHT_PROPERTY, fontWeight));
         }
         return style.toString();
@@ -172,20 +181,20 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
 
     @Override
     protected String getObjectStyle(BaseObject object) {
-        return getPositionProperty(object) + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(object.getWidth())));
+        return getPositionProperty(object) + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY,
+            Math.ceil(convertPtToPx(object.getWidth())));
     }
 
     @Override
     protected String getPositionProperty(BaseObject object) {
-        return String.format(HtmlSyntax.HTML_TOP_PROPERTY, convertPtToPx(nestedObjects.isEmpty() ?
-            pagesHeight - object.getTopY() :
-            (nestedObjects.peek().getTopY() - object.getTopY()))) +
+        return String.format(HtmlSyntax.HTML_TOP_PROPERTY, convertPtToPx((nestedObjects.isEmpty() ?
+            pagesHeight : nestedObjects.peek().getTopY()) - object.getTopY())) +
             String.format(HtmlSyntax.HTML_LEFT_PROPERTY, convertPtToPx(nestedObjects.isEmpty()
                 ? object.getLeftX() : (object.getLeftX() - nestedObjects.peek().getLeftX())));
     }
 
-    protected static double calculateLineHeight(List<TextLine> lines, double height) {
-        return height / lines.size();
+    protected static double calculateLineHeight(int lines, double height) {
+        return height / lines;
     }
 
     protected String getTextAlignmentProperty(SemanticTextNode node) {
@@ -195,4 +204,9 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
         }
         return String.format(HtmlSyntax.HTML_TEXT_ALIGNMENT_PROPERTY, textAlignment.name().toLowerCase());
     }
+
+    protected static double convertPtToPx(double sizeInPt) {
+        return sizeInPt * 4.0 / 3.0;
+    }
+
 }
