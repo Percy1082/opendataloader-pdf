@@ -101,7 +101,7 @@ public class HtmlGenerator implements Closeable {
         this.htmlFileName = pdfFileName.substring(0, pdfFileName.length() - 3) + "html";
         this.htmlFilePath = Path.of(config.getOutputFolder(), htmlFileName);
         this.htmlWriter = new FileWriter(htmlFilePath.toFile(), StandardCharsets.UTF_8);
-        this.htmlPageSeparator = config.getHtmlPageSeparator();
+        this.htmlPageSeparator = escapeHtmlAttribute(config.getHtmlPageSeparator());
         this.selectedPageNumbers = new HashSet<>(config.getPageNumbers());
         this.embedImages = config.isEmbedImages();
         this.imageFormat = config.getImageFormat();
@@ -153,7 +153,6 @@ public class HtmlGenerator implements Closeable {
      * @param pageNumber the current page number (0-indexed)
      * @throws IOException if unable to write to the output
      */
-    //TODO update for formatted html
     protected void writePageSeparator(int pageNumber) throws IOException {
         if (!htmlPageSeparator.isEmpty()) {
             htmlWriter.write(htmlPageSeparator.contains(Config.PAGE_NUMBER_STRING)

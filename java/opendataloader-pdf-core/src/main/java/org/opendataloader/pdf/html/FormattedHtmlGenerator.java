@@ -9,7 +9,6 @@ import org.verapdf.wcag.algorithms.entities.BaseObject;
 import org.verapdf.wcag.algorithms.entities.IObject;
 import org.verapdf.wcag.algorithms.entities.SemanticTextNode;
 import org.verapdf.wcag.algorithms.entities.content.TextChunk;
-import org.verapdf.wcag.algorithms.entities.content.TextLine;
 import org.verapdf.wcag.algorithms.entities.enums.TextAlignment;
 import org.verapdf.wcag.algorithms.entities.tables.tableBorders.TableBorder;
 import org.verapdf.wcag.algorithms.entities.tables.tableBorders.TableBorderCell;
@@ -18,7 +17,6 @@ import org.verapdf.wcag.algorithms.semanticalgorithms.utils.NodeUtils;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
-import java.util.List;
 import java.util.Objects;
 import java.util.Stack;
 
@@ -144,6 +142,21 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
     @Override
     protected double calculateNestedItemsHeight(IObject item, IObject nextItem, double nestedListHeight) {
         return nestedListHeight + item.getTopY() - nextItem.getTopY();
+    }
+
+    @Override
+    protected void writePageSeparator(int pageNumber) throws IOException {
+        if (!htmlPageSeparator.isEmpty()) {
+            String style = String.format(HtmlSyntax.HTML_TOP_PROPERTY, convertPtToPx(pagesHeight))
+                + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, convertPtToPx(Objects.requireNonNull(DocumentProcessor.getPageBoundingBox(pageNumber)).getWidth()))
+                + String.format(HtmlSyntax.HTML_TEXT_ALIGNMENT_PROPERTY, TextAlignment.CENTER.name().toLowerCase());
+            htmlWriter.write(String.format(HtmlSyntax.HTML_PARAGRAPH_TAG, String.format(HtmlSyntax.HTML_STYLE_ATTRIBUTE, style.trim())));
+            htmlWriter.write(htmlPageSeparator.contains(Config.PAGE_NUMBER_STRING)
+                ? htmlPageSeparator.replace(Config.PAGE_NUMBER_STRING, String.valueOf(pageNumber + 1))
+                : htmlPageSeparator);
+            htmlWriter.write(HtmlSyntax.HTML_PARAGRAPH_CLOSE_TAG);
+            htmlWriter.write("\n");
+        }
     }
 
     protected static String getTextStyle(TextChunk chunk) {
