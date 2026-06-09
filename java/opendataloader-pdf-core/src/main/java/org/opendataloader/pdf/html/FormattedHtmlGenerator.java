@@ -153,8 +153,8 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
         }
         String fontName = chunk.getFontName();
         String fontFamily = null;
-        if (ChunkParser.fontNameFamilyMap.containsKey(fontName)) {
-            fontFamily = ChunkParser.fontNameFamilyMap.get(fontName);
+        if (ChunkParser.fontNameToFontFamilyMap.containsKey(fontName)) {
+            fontFamily = ChunkParser.fontNameToFontFamilyMap.get(fontName);
         }
         if (fontFamily != null) {
             style.append(String.format(HtmlSyntax.HTML_FONT_FAMILY_PROPERTY, fontFamily));
