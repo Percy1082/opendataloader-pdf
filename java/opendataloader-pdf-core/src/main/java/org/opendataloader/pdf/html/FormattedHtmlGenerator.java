@@ -98,8 +98,9 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
     protected String getTextNodeStyleAttribute(SemanticTextNode node) {
         String style = getPositionProperty(node) + getTextAlignmentProperty(node)
             + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(node.getWidth())));
-        if (node.getLinesNumber() > 1) {
-            double lineHeight = calculateLineHeight(node.getLinesNumber(), node.getHeight());
+        int linesNumber = node.getLinesNumber();
+        if (linesNumber > 1) {
+            double lineHeight = calculateLineHeight(linesNumber, node.getHeight());
             if (lineHeight != 0.0) {
                 style += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(lineHeight));
             }
@@ -115,10 +116,10 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
     }
 
     @Override
-    protected String getListParagraphStyleAttribute(int lines, double width, double height) {
+    protected String getListParagraphStyleAttribute(int linesNumber, double width, double height) {
         String pStyle = String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(width)));
-        if (lines > 1) {
-            double lineHeight = calculateLineHeight(lines, height);
+        if (linesNumber > 1) {
+            double lineHeight = calculateLineHeight(linesNumber, height);
             if (lineHeight != 0.0) {
                 pStyle += String.format(HtmlSyntax.HTML_LINE_HEIGHT_PROPERTY, convertPtToPx(lineHeight));
             }
@@ -149,6 +150,14 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
         StringBuilder style = new StringBuilder();
         if (chunk.getIsStrikethroughText()) {
             style.append(HtmlSyntax.HTML_STRIKETHROUGH_STYLE_PROPERTY);
+        }
+        String fontName = chunk.getFontName();
+        String fontFamily = null;
+        if (ChunkParser.fontNameFamilyMap.containsKey(fontName)) {
+            fontFamily = ChunkParser.fontNameFamilyMap.get(fontName);
+        }
+        if (fontFamily != null) {
+            style.append(String.format(HtmlSyntax.HTML_FONT_FAMILY_PROPERTY, fontFamily));
         }
         if (chunk.isItalic()) {
             style.append(HtmlSyntax.HTML_ITALIC_STYLE_PROPERTY);
@@ -193,8 +202,8 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
                 ? object.getLeftX() : (object.getLeftX() - nestedObjects.peek().getLeftX())));
     }
 
-    protected static double calculateLineHeight(int lines, double height) {
-        return height / lines;
+    protected static double calculateLineHeight(int linesNumber, double height) {
+        return height / linesNumber;
     }
 
     protected String getTextAlignmentProperty(SemanticTextNode node) {
