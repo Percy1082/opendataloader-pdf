@@ -122,7 +122,7 @@ public class HtmlSyntax {
     /** Width 100% property */
     public static final String HTML_WIDTH_100_PROPERTY = "width: 100%; ";
     /** Font family property */
-    public static final String HTML_FONT_FAMILY_PROPERTY = "font-family: %s; ";
+    public static final String HTML_FONT_FAMILY_PROPERTY = "font-family: %s, Arial, sans-serif; ";
     /** Default font weight property */
     public static final String HTML_DEFAULT_FONT_WEIGHT_PROPERTY = "font-weight: 400; ";
     /** White space nowrap property */
