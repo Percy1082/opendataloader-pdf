@@ -155,7 +155,7 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
                 ? htmlPageSeparator.replace(Config.PAGE_NUMBER_STRING, String.valueOf(pageNumber + 1))
                 : htmlPageSeparator);
             htmlWriter.write(HtmlSyntax.HTML_PARAGRAPH_CLOSE_TAG);
-            htmlWriter.write("\n");
+            htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
         }
     }
 
