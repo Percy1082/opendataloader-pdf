@@ -117,12 +117,16 @@ public class HtmlSyntax {
     public static final String HTML_BORDER_COLLAPSE_PROPERTY = "border-collapse: collapse; ";
     /** Vertical align top property */
     public static final String HTML_VERTICAL_ALIGN_TOP_PROPERTY = "vertical-align: top; ";
+    /** Vertical align sub property */
+    public static final String HTML_VERTICAL_ALIGN_SUB_PROPERTY = "vertical-align: sub; ";
+    /** Vertical align super property */
+    public static final String HTML_VERTICAL_ALIGN_SUPER_PROPERTY = "vertical-align: super; ";
     /** Padding 0 property */
     public static final String HTML_PADDING_ZERO_PROPERTY = "padding: 0; ";
     /** Width 100% property */
     public static final String HTML_WIDTH_100_PROPERTY = "width: 100%; ";
     /** Font family property */
-    public static final String HTML_FONT_FAMILY_PROPERTY = "font-family: %s, Arial, sans-serif; ";
+    public static final String HTML_FONT_FAMILY_PROPERTY = "font-family: %s, Times New Roman, serif; ";
     /** Default font weight property */
     public static final String HTML_DEFAULT_FONT_WEIGHT_PROPERTY = "font-weight: 400; ";
     /** White space nowrap property */

@@ -259,8 +259,12 @@ public class HtmlGenerator implements Closeable {
                     String altText = (image instanceof EnrichedImageChunk && ((EnrichedImageChunk) image).hasDescription())
                             ? ((EnrichedImageChunk) image).sanitizeDescription()
                             : EMPTY_STRING;
-                    String imageString = String.format("<img src=\"%s\" alt=\"%s\"%s>",
-                        escapedSource, escapeHtmlAttribute(altText), getImageStyleAttribute(image));
+                    String altAttribute = EMPTY_STRING;
+                    if (!altText.isEmpty()) {
+                        altAttribute = String.format("alt=\"%s\"", escapeHtmlAttribute(altText));
+                    }
+                    String imageString = String.format("<img src=\"%s\" %s%s>",
+                        escapedSource, altAttribute, getImageStyleAttribute(image));
                     htmlWriter.write(imageString);
                     htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
                 }
@@ -300,7 +304,11 @@ public class HtmlGenerator implements Closeable {
                     String escapedSource = escapeHtmlAttribute(imageSource);
                     htmlWriter.write(String.format(HtmlSyntax.HTML_FIGURE_TAG, getImageStyleAttribute(picture)));
                     htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
-                    String imageString = String.format("<img src=\"%s\" alt=\"%s\">", escapedSource, escapeHtmlAttribute(altText));
+                    String altAttribute = EMPTY_STRING;
+                    if (!altText.isEmpty()) {
+                        altAttribute = String.format("alt=\"%s\"", escapeHtmlAttribute(altText));
+                    }
+                    String imageString = String.format("<img src=\"%s\" %s>", escapedSource, altAttribute);
                     htmlWriter.write(imageString);
                     htmlWriter.write(HtmlSyntax.HTML_LINE_BREAK);
                     htmlWriter.write(HtmlSyntax.HTML_FIGURE_CLOSE_TAG);

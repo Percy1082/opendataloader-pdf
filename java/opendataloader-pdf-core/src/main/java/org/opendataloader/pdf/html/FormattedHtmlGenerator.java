@@ -10,11 +10,12 @@ import org.verapdf.wcag.algorithms.entities.IObject;
 import org.verapdf.wcag.algorithms.entities.SemanticTextNode;
 import org.verapdf.wcag.algorithms.entities.content.TextChunk;
 import org.verapdf.wcag.algorithms.entities.enums.TextAlignment;
+import org.verapdf.wcag.algorithms.entities.enums.TextFormat;
 import org.verapdf.wcag.algorithms.entities.tables.tableBorders.TableBorder;
 import org.verapdf.wcag.algorithms.entities.tables.tableBorders.TableBorderCell;
 import org.verapdf.wcag.algorithms.semanticalgorithms.utils.NodeUtils;
 
-import java.awt.*;
+import java.awt.Color;
 import java.io.File;
 import java.io.IOException;
 import java.util.Objects;
@@ -69,7 +70,6 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
         htmlWriter.write(HtmlSyntax.HTML_STYLE_TAG_ENTRY_CLOSING);
 
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_OPENING, "span"));
-        htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_VERTICAL_ALIGN_TOP_PROPERTY));
         htmlWriter.write(String.format(HtmlSyntax.HTML_STYLE_TAG_ENTRY_VALUE, HtmlSyntax.HTML_DEFAULT_FONT_WEIGHT_PROPERTY));
         htmlWriter.write(HtmlSyntax.HTML_STYLE_TAG_ENTRY_CLOSING);
 
@@ -95,7 +95,8 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
     @Override
     protected String getTextNodeStyleAttribute(SemanticTextNode node) {
         String style = getPositionProperty(node) + getTextAlignmentProperty(node)
-            + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(node.getWidth())));
+            + String.format(HtmlSyntax.HTML_WIDTH_PROPERTY, Math.ceil(convertPtToPx(node.getWidth())))
+            + String.format(HtmlSyntax.HTML_FONT_SIZE_PROPERTY, convertPtToPx(node.getFontSize()));
         int linesNumber = node.getLinesNumber();
         if (linesNumber > 1) {
             double lineHeight = calculateLineHeight(linesNumber, node.getHeight());
@@ -175,6 +176,11 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
         if (chunk.isItalic()) {
             style.append(HtmlSyntax.HTML_ITALIC_STYLE_PROPERTY);
         }
+        if (chunk.getTextFormat() == TextFormat.SUBSCRIPT) {
+            style.append(HtmlSyntax.HTML_VERTICAL_ALIGN_SUB_PROPERTY);
+        } else if (chunk.getTextFormat() == TextFormat.SUPERSCRIPT) {
+            style.append(HtmlSyntax.HTML_VERTICAL_ALIGN_SUPER_PROPERTY);
+        }
         double fontSizeInPx = convertPtToPx(chunk.getFontSize());
         if (!NodeUtils.areCloseNumbers(fontSizeInPx, DEFAULT_FONT_SIZE) || isHeading) {
             style.append(String.format(HtmlSyntax.HTML_FONT_SIZE_PROPERTY, fontSizeInPx));
@@ -230,5 +236,4 @@ public class FormattedHtmlGenerator extends HtmlGenerator {
     protected static double convertPtToPx(double sizeInPt) {
         return sizeInPt * 4.0 / 3.0;
     }
-
 }
