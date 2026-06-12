@@ -91,9 +91,25 @@ public class StaticLayoutContainers {
                 contrastRatioConsumer.set(new ContrastRatioConsumer(sourcePdfPath, password, enableAntialias, imagePixelSize));
             }
         } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Error setting contrast ratio consumer: " + e.getMessage());
+            // Issue #458: surface init failures at SEVERE with full throwable.
+            // Previously a WARNING-only log silently disabled image extraction and
+            // hidden-text filtering for the rest of the document, making OOM /
+            // PDFBox failures very hard to diagnose downstream.
+            LOGGER.log(Level.SEVERE,
+                "Failed to initialize ContrastRatioConsumer for PDF '" + sourcePdfPath
+                    + "'. Image extraction and hidden-text filtering will be skipped for this document.",
+                e);
             isContrastRatioConsumerFailedToCreate.set(true);
         }
+        return contrastRatioConsumer.get();
+    }
+
+    /**
+     * Returns the cached ContrastRatioConsumer if present, or null without creating it.
+     * Lets tests verify that writeImage populates the ThreadLocal without triggering
+     * the lazy initializer in {@link #getContrastRatioConsumer}.
+     */
+    public static ContrastRatioConsumer getCachedContrastRatioConsumer() {
         return contrastRatioConsumer.get();
     }
 
