@@ -1,0 +1,106 @@
+name: Wheel Matrix Check
+
+# Verifies that opendataloader-pdf[hybrid] (and its transitive dependencies)
+# has wheels published on PyPI for every target (OS, Python) combination.
+# Catches regressions where an upstream package drops a wheel for some
+# platform — which forces users into source builds and toolchain bootstrapping
+# that fails behind corporate SSL proxies.
+#
+# Detection mechanism: `uv pip install --only-binary :all: --dry-run` blocks
+# source builds. If any dep lacks a wheel for the target (OS, Python), uv
+# reports "no usable wheels" and the matrix cell fails.
+
+on:
+  schedule:
+    # Daily at 03:00 UTC — early enough to catch upstream wheel regressions
+    # within a 24h window so the team can pin a workaround before users hit it.
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      package_spec:
+        description: 'Package spec to check (default: opendataloader-pdf[hybrid] from PyPI latest)'
+        required: false
+        default: 'opendataloader-pdf[hybrid]'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  check-wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            python: '3.10'
+          - os: windows-latest
+            python: '3.11'
+          - os: windows-latest
+            python: '3.12'
+          - os: windows-latest
+            python: '3.13'
+          - os: ubuntu-latest
+            python: '3.10'
+          - os: ubuntu-latest
+            python: '3.11'
+          - os: ubuntu-latest
+            python: '3.12'
+          - os: ubuntu-latest
+            python: '3.13'
+          - os: macos-latest
+            python: '3.11'
+          - os: macos-latest
+            python: '3.12'
+          - os: macos-latest
+            python: '3.13'
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }} / py${{ matrix.python }}
+    steps:
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Setup Python
+        run: uv python install ${{ matrix.python }}
+
+      - name: Resolve wheels (binary-only, dry-run)
+        shell: bash
+        run: |
+          PKG="${{ github.event.inputs.package_spec || 'opendataloader-pdf[hybrid]' }}"
+          echo "Resolving: $PKG"
+          uv venv --python ${{ matrix.python }} .venv-check
+          uv pip install \
+            --python ./.venv-check/$([ "$RUNNER_OS" = "Windows" ] && echo "Scripts" || echo "bin")/python$([ "$RUNNER_OS" = "Windows" ] && echo ".exe" || echo "") \
+            --only-binary :all: \
+            --dry-run \
+            "$PKG"
+
+      - name: Append failure note to summary
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## ❌ ${{ matrix.os }} / py${{ matrix.python }}"
+            echo ""
+            echo "Wheel resolution failed. A transitive dependency does not publish a wheel for this (OS, Python)."
+            echo ""
+            echo "**User workaround:** pin the affected package to a known-good version in extras."
+            echo ""
+            echo "**Root cause:** check the resolver output above to see which package + version is missing a wheel."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  summary:
+    if: always()
+    needs: check-wheels
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report overall status
+        run: |
+          if [ "${{ needs.check-wheels.result }}" = "success" ]; then
+            echo "## ✅ All wheel matrix cells passed" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## ❌ Some wheel matrix cells failed — see individual job logs" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
