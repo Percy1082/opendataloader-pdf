@@ -8,6 +8,8 @@ on:
       - 'python/**'
       - 'node/**'
       - 'scripts/**'
+      - 'verification/**'
+      - 'samples/**'
       - '.github/workflows/**'
   workflow_dispatch:
 
@@ -44,6 +46,27 @@ jobs:
 
       - name: Build & Test All
         run: ./scripts/build-all.sh
+
+      - name: Install opendataloader-pdf CLI
+        run: uv pip install ./python/opendataloader-pdf/dist/*.whl
+
+      - name: Run CLI verification
+        run: python verification/ci-verify.py
+
+      - name: Write verification summary to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f verification/verification-report-ci.txt ]; then
+            cat verification/verification-report-ci.txt >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verification-report-ci
+          path: verification/verification-report-ci.txt
+          retention-days: 7
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v5

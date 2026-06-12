@@ -79,3 +79,6 @@ content/docs/
 .claude/settings.local.json
 .claude/plans/
 
+# Verification reports (local runs only; CI reports are uploaded as artifacts)
+verification/verification-report-local.txt
+

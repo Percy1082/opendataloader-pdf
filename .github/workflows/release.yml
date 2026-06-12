@@ -68,7 +68,31 @@ jobs:
         run: ./scripts/build-all.sh ${{ env.VERSION }}
 
       # =================================================================
-      # 3. DEPLOY (only on tag push)
+      # 3. VERIFY CLI OPTIONS (before deploy)
+      # =================================================================
+      - name: Install opendataloader-pdf CLI
+        run: uv pip install ./python/opendataloader-pdf/dist/*.whl
+
+      - name: Run CLI verification
+        run: python verification/ci-verify.py
+
+      - name: Write verification summary to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f verification/verification-report-ci.txt ]; then
+            cat verification/verification-report-ci.txt >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verification-report-release
+          path: verification/verification-report-ci.txt
+          retention-days: 30
+
+      # =================================================================
+      # 4. DEPLOY (only on tag push)
       # =================================================================
       - name: '[Java] Deploy to Maven Central'
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -94,7 +118,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # =================================================================
-      # 4. GITHUB RELEASE (only on tag push)
+      # 5. GITHUB RELEASE (only on tag push)
       # =================================================================
       - name: Package CLI as ZIP
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -123,7 +147,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # =================================================================
-      # 5. SYNC DOCS TO HOMEPAGE (only on tag push)
+      # 6. SYNC DOCS TO HOMEPAGE (only on tag push)
       # =================================================================
       - name: Generate reference docs
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
